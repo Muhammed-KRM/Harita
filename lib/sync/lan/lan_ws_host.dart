@@ -48,7 +48,6 @@ class LanWebSocketHost {
   int _tempCounter = 0;
 
   final Map<String, _ConnectedPeer> _peersByTempId = {};
-  final List<MapOp> _sanitizedHistory = [];
   String? _selectedHostIp;
   List<CandidateIp> _candidates = const [];
 
@@ -84,7 +83,6 @@ class LanWebSocketHost {
     _config = config;
     _editPolicy = config.editPolicy;
     _seq = getWorldState().lastSeq;
-    _sanitizedHistory.clear();
 
     final wsHandler = webSocketHandler(
       (WebSocketChannel channel, String? subprotocol) {
@@ -251,6 +249,8 @@ class LanWebSocketHost {
         .toList(growable: false);
 
     // Daima güvenli playerVisibleSnapshot ile WELCOME_FULL_SYNC gönderilir.
+    // Snapshot zaten güncel hostSeq durumunu eksiksiz içerdiğinden eski
+    // OP_COMMIT kayıtları tekrar gönderilmez (0 duplicate replay).
     _sendEnvelope(
       peer,
       SyncProtocol.buildWelcomeFullSync(
@@ -262,16 +262,6 @@ class LanWebSocketHost {
         roomId: _config?.roomId,
       ),
     );
-
-    // Eğer kısa kopma sonrası istemcide missed sanitized op varsa sırayla bildir.
-    if (lastSeq > 0 && lastSeq < _seq) {
-      for (final missed in _sanitizedHistory) {
-        final s = missed.seq ?? 0;
-        if (s > lastSeq) {
-          _sendEnvelope(peer, SyncProtocol.buildOpCommit(seq: s, op: missed));
-        }
-      }
-    }
 
     _notifyPeersChanged();
   }
@@ -393,7 +383,6 @@ class LanWebSocketHost {
 
     final sanitized = PrivacyFirewall.sanitizeOpForPlayer(authoritative);
     if (sanitized != null) {
-      _recordSanitizedOp(sanitized);
       _broadcastRaw(
         SyncProtocol.encode(SyncProtocol.buildOpCommit(seq: seq, op: sanitized)),
       );
@@ -473,7 +462,49 @@ class LanWebSocketHost {
 
     final sanitized = PrivacyFirewall.sanitizeOpForPlayer(sequenced);
     if (sanitized != null) {
-      _recordSanitizedOp(sanitized);
+      _broadcastRaw(
+        SyncProtocol.encode(SyncProtocol.buildOpCommit(seq: seq, op: sanitized)),
+      );
+    }
+    return seq;
+  }
+
+  /// Host üzerinde zaten uygulanmış bir işlemi (ör. `redo()`) yeniden
+  /// uygulamadan yeni monoton `seq` numarasıyla bağlı istemcilere yayınlar.
+  int broadcastAlreadyCommittedHostOp(MapOp op) {
+    final seq = ++_seq;
+    final sequenced = op.copyWith(seq: seq);
+
+    if (op.type == MapOpType.batchReveal) {
+      final nextState = getWorldState();
+      final scopeLabel = op.after?['scopeLabel'] as String? ?? 'Toplu';
+      final ids =
+          (op.after?['ids'] as List?)?.map((e) => e.toString()).toList() ??
+              const <String>[];
+      final revealedPois = <Map<String, dynamic>>[];
+      for (final id in ids) {
+        final p = nextState.poisById[id];
+        if (p != null && !p.isDeleted) {
+          final clean = PrivacyFirewall.sanitizePoiForPlayer(p);
+          if (clean != null) revealedPois.add(clean.toJson());
+        }
+      }
+      if (revealedPois.isNotEmpty) {
+        _broadcastRaw(
+          SyncProtocol.encode(
+            SyncProtocol.buildBatchUpsertPoi(
+              seq: seq,
+              scopeLabel: scopeLabel,
+              pois: revealedPois,
+            ),
+          ),
+        );
+      }
+      return seq;
+    }
+
+    final sanitized = PrivacyFirewall.sanitizeOpForPlayer(sequenced);
+    if (sanitized != null) {
       _broadcastRaw(
         SyncProtocol.encode(SyncProtocol.buildOpCommit(seq: seq, op: sanitized)),
       );
@@ -530,7 +561,6 @@ class LanWebSocketHost {
     final sanitized = PrivacyFirewall.sanitizeOpForPlayer(inverseOp);
     if (sanitized == null) return _seq;
     final seq = ++_seq;
-    _recordSanitizedOp(sanitized.copyWith(seq: seq));
     _broadcastRaw(
       SyncProtocol.encode(
         SyncProtocol.buildOpUndoSync(
@@ -579,13 +609,6 @@ class LanWebSocketHost {
     onPeersChanged?.call(peers);
     _broadcastRaw(SyncProtocol.encode(SyncProtocol.buildPeerListUpdate(peers)));
     unawaited(ForegroundServiceBridge.update(peerCount: peers.length));
-  }
-
-  void _recordSanitizedOp(MapOp op) {
-    _sanitizedHistory.add(op);
-    if (_sanitizedHistory.length > MapConstants.compactThreshold) {
-      _sanitizedHistory.removeAt(0);
-    }
   }
 
   void _sendEnvelope(_ConnectedPeer peer, SyncEnvelope envelope) {

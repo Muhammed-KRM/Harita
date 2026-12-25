@@ -24,6 +24,11 @@ class UndoRedoController {
   /// İstemci modunda `OP_COMMIT` bekleyen iyimser işlemler.
   final List<MapOp> _pendingOptimisticOps = [];
 
+  /// İstemci `prepareClientUndo()` / `prepareClientRedo()` eşleşmeleri:
+  /// `OP_COMMIT` dönene kadar `_undoStack` / `_redoStack` bozulmaz.
+  final Map<String, MapOp> _pendingUndoOriginalByOpId = {};
+  final Map<String, MapOp> _pendingRedoOriginalByOpId = {};
+
   /// Kalıcılık köprüsü: `FileMode.append + flush()` ile JSONL sonuna yazar.
   final Future<void> Function(MapOp op)? onPersistOp;
 
@@ -59,6 +64,8 @@ class UndoRedoController {
       _undoStack.clear();
       _redoStack.clear();
       _pendingOptimisticOps.clear();
+      _pendingUndoOriginalByOpId.clear();
+      _pendingRedoOriginalByOpId.clear();
     }
     onStateChanged?.call(state);
   }
@@ -82,12 +89,90 @@ class UndoRedoController {
     onStateChanged?.call(state);
   }
 
+  /// Host modunda kesinleşen bir işlemi uygular; aktör Host ise ve ters işlem
+  /// değilse `_undoStack`'e ekler, `_redoStack`'i temizler ve kalıcılığa yazar.
+  Future<void> recordHostCommittedOp(
+    MapOp op, {
+    bool preserveGmFields = false,
+  }) async {
+    if (_committedState.appliedOpIds.contains(op.opId)) return;
+
+    _committedState = OpLogEngine.applySingle(
+      _committedState,
+      op,
+      preserveGmFieldsOnUpdate: preserveGmFields,
+    );
+    if (op.actorId == actorId && op.inverseOf == null) {
+      _pushUndo(op);
+      _redoStack.clear();
+    }
+    onStateChanged?.call(state);
+    await onPersistOp?.call(op);
+  }
+
+  /// Ortak odaya bağlı Client modunda `undo` işlemini `_committedState` veya
+  /// yığınları değiştirmeden hazırlar; ağdan `OP_COMMIT` geldiğinde
+  /// [confirmPending] yığını günceller, `OP_REJECT` gelirse [rollbackPending]
+  /// yığını dokunulmadan bırakır.
+  ({UndoOutcome outcome, MapOp? inverseOp}) prepareClientUndo({
+    bool allowOtherActor = false,
+  }) {
+    if (_undoStack.isEmpty) {
+      return (outcome: UndoOutcome.empty, inverseOp: null);
+    }
+
+    final lastOp = _undoStack.last;
+    if (!allowOtherActor) {
+      final currentLastActor = state.lastActorByTargetId[lastOp.targetId];
+      if (currentLastActor != null && currentLastActor != actorId) {
+        return (outcome: UndoOutcome.conflictOtherActor, inverseOp: null);
+      }
+    }
+
+    final inverseOp = OpLogEngine.invert(
+      lastOp,
+      newOpId: IdGenerator.newOpId(),
+      actorId: actorId,
+    );
+    _pendingUndoOriginalByOpId[inverseOp.opId] = lastOp;
+    return (outcome: UndoOutcome.success, inverseOp: inverseOp);
+  }
+
+  /// Ortak odaya bağlı Client modunda `redo` işlemini `_committedState` veya
+  /// yığınları değiştirmeden hazırlar.
+  MapOp? prepareClientRedo() {
+    if (_redoStack.isEmpty) return null;
+
+    final original = _redoStack.last;
+    final reapplied = original.copyWith(
+      opId: IdGenerator.newOpId(),
+      ts: DateTime.now().millisecondsSinceEpoch,
+      actorId: actorId,
+      seq: null,
+      inverseOf: null,
+    );
+    _pendingRedoOriginalByOpId[reapplied.opId] = original;
+    return reapplied;
+  }
+
   /// Host'tan `OP_COMMIT` döndüğünde iyimser işlemi onaylar ve JSONL'e yazar.
   Future<void> confirmPending(MapOp committedOp) async {
     _pendingOptimisticOps.removeWhere((p) => p.opId == committedOp.opId);
+    final pendingUndoOriginal =
+        _pendingUndoOriginalByOpId.remove(committedOp.opId);
+    final pendingRedoOriginal =
+        _pendingRedoOriginalByOpId.remove(committedOp.opId);
+
     if (!_committedState.appliedOpIds.contains(committedOp.opId)) {
       _committedState = OpLogEngine.applySingle(_committedState, committedOp);
-      if (committedOp.actorId == actorId && committedOp.inverseOf == null) {
+      if (pendingUndoOriginal != null) {
+        _undoStack.removeWhere((op) => op.opId == pendingUndoOriginal.opId);
+        _redoStack.add(pendingUndoOriginal);
+      } else if (pendingRedoOriginal != null) {
+        _redoStack.removeWhere((op) => op.opId == pendingRedoOriginal.opId);
+        _pushUndo(committedOp);
+      } else if (committedOp.actorId == actorId &&
+          committedOp.inverseOf == null) {
         _pushUndo(committedOp);
         _redoStack.clear();
       }
@@ -98,6 +183,8 @@ class UndoRedoController {
 
   /// Host `OP_REJECT` döndüğünde iyimser durumu anında geri alır.
   bool rollbackPending(String opId) {
+    _pendingUndoOriginalByOpId.remove(opId);
+    _pendingRedoOriginalByOpId.remove(opId);
     final beforeLen = _pendingOptimisticOps.length;
     _pendingOptimisticOps.removeWhere((p) => p.opId == opId);
     final removed = _pendingOptimisticOps.length != beforeLen;
@@ -174,6 +261,8 @@ class UndoRedoController {
     _undoStack.clear();
     _redoStack.clear();
     _pendingOptimisticOps.clear();
+    _pendingUndoOriginalByOpId.clear();
+    _pendingRedoOriginalByOpId.clear();
     onStateChanged?.call(state);
   }
 

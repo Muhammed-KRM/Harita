@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:demirbogaz_app/core/command/op_log_engine.dart';
 import 'package:demirbogaz_app/core/command/undo_redo_controller.dart';
 import 'package:demirbogaz_app/core/constants/map_constants.dart';
 import 'package:demirbogaz_app/core/utils/id_generator.dart';
@@ -28,6 +27,7 @@ class SyncManager {
   final void Function(RoomSessionState session)? onSessionChanged;
   final void Function(PingMarker marker)? onPingReceived;
   final void Function(String reason, String? message)? onOpRejected;
+  final Future<void> Function()? onRestoreLocalCampaign;
 
   RoomSessionState _session = const RoomSessionState();
   LanWebSocketHost? _host;
@@ -43,6 +43,7 @@ class SyncManager {
     this.onSessionChanged,
     this.onPingReceived,
     this.onOpRejected,
+    this.onRestoreLocalCampaign,
   }) : mdnsService = mdnsService ?? MdnsDiscoveryService();
 
   RoomSessionState get session => _session;
@@ -74,15 +75,11 @@ class SyncManager {
     final host = LanWebSocketHost(
       getWorldState: () => undoRedo.committedState,
       onApplyHostOp: (op, {preserveGmFields = false}) async {
-        final next = OpLogEngine.applySingle(
-          undoRedo.committedState,
+        // Host işlemleri kendi aktif kampanyasına yazılır (undoRedo.onPersistOp)
+        // ve Host'un kendi işlemleri `_undoStack`'e eklenir.
+        await undoRedo.recordHostCommittedOp(
           op,
-          preserveGmFieldsOnUpdate: preserveGmFields,
-        );
-        undoRedo.replaceCommittedState(next);
-        await storageService.appendOp(
-          LocalStorageService.campaignScope(finalRoomId),
-          op,
+          preserveGmFields: preserveGmFields,
         );
         _updateSession(
           _session.copyWith(lastSyncedSeq: hostSeqOrDefault(op.seq)),
@@ -161,7 +158,7 @@ class SyncManager {
         roomToken: token,
         deviceId: deviceId,
         displayName: displayName,
-        lastSeq: 0,
+        lastSeq: undoRedo.committedState.lastSeq,
       ),
     );
   }
@@ -215,8 +212,8 @@ class SyncManager {
           partyToken: partyToken,
           lastSeq: hostSeq,
         );
-        undoRedo.replaceCommittedState(syncedState, clearStacks: true);
-        _client?.updateLastSeq(hostSeq);
+        // `roomId` bilgisini `confirmPending`/`applyRemoteOp` persistence'ından
+        // ÖNCE güncelle ki istemci kayıtları kesinlikle `room_<id>` dosyasına gitsin.
         _updateSession(
           _session.copyWith(
             status: SyncConnectionStatus.connected,
@@ -227,6 +224,8 @@ class SyncManager {
             errorMessage: null,
           ),
         );
+        undoRedo.replaceCommittedState(syncedState, clearStacks: true);
+        _client?.updateLastSeq(hostSeq);
 
       case SyncMessageTypes.opCommit:
         final seq = (payload['seq'] as num?)?.toInt() ?? 0;
@@ -342,6 +341,47 @@ class SyncManager {
     await undoRedo.pushAndExecute(op);
   }
 
+  /// Solo / Host / Client moduna uygun senkronize `Undo`.
+  Future<({UndoOutcome outcome, MapOp? inverseOp})> performUndo({
+    bool allowOtherActor = false,
+  }) async {
+    if (_client != null && _session.status == SyncConnectionStatus.connected) {
+      final res = undoRedo.prepareClientUndo(allowOtherActor: allowOtherActor);
+      if (res.outcome == UndoOutcome.success && res.inverseOp != null) {
+        undoRedo.stageOptimistic(res.inverseOp!);
+        _client!.sendEnvelope(SyncProtocol.buildOpPropose(res.inverseOp!));
+      }
+      return res;
+    }
+
+    final res = await undoRedo.undo(allowOtherActor: allowOtherActor);
+    if (_host != null &&
+        res.outcome == UndoOutcome.success &&
+        res.inverseOp != null) {
+      final inverse = res.inverseOp!;
+      _host!.broadcastUndo(inverse.inverseOf ?? '', inverse);
+    }
+    return res;
+  }
+
+  /// Solo / Host / Client moduna uygun senkronize `Redo`.
+  Future<MapOp?> performRedo() async {
+    if (_client != null && _session.status == SyncConnectionStatus.connected) {
+      final reapplied = undoRedo.prepareClientRedo();
+      if (reapplied != null) {
+        undoRedo.stageOptimistic(reapplied);
+        _client!.sendEnvelope(SyncProtocol.buildOpPropose(reapplied));
+      }
+      return reapplied;
+    }
+
+    final reapplied = await undoRedo.redo();
+    if (_host != null && reapplied != null) {
+      _host!.broadcastAlreadyCommittedHostOp(reapplied);
+    }
+    return reapplied;
+  }
+
   /// Host'un geri aldığı işlemi tüm istemcilere yayınlar.
   void broadcastUndo(String targetOpId, MapOp inverseOp) {
     _host?.broadcastUndo(targetOpId, inverseOp);
@@ -377,6 +417,7 @@ class SyncManager {
   }
 
   Future<void> leaveSession() async {
+    final wasClientConnected = _session.isClientConnected;
     await _clientSub?.cancel();
     _clientSub = null;
     final client = _client;
@@ -390,6 +431,9 @@ class SyncManager {
       await host.stop();
     }
     _updateSession(const RoomSessionState());
+    if (wasClientConnected && onRestoreLocalCampaign != null) {
+      await onRestoreLocalCampaign!();
+    }
   }
 
   void _updateSession(RoomSessionState next) {

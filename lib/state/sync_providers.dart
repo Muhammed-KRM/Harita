@@ -125,10 +125,28 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
     mdnsService: mdns,
     onSessionChanged: (next) {
       ref.read(roomSessionProvider.notifier).update(next);
-      // Bir odaya Client olarak bağlanınca GM Modu derhal Player'a çekilir.
-      if (next.isClientConnected) {
+      // Client oturumunda kalıcılığı `room_<roomId>` dosyasına yönlendir.
+      if (next.isClientConnected && next.roomId != null) {
+        ref.read(activeClientRoomIdProvider.notifier).setRoomId(next.roomId);
+        // Bir odaya Client olarak bağlanınca GM Modu derhal Player'a çekilir.
         ref.read(roleModeProvider.notifier).switchToPlayer();
+      } else {
+        ref.read(activeClientRoomIdProvider.notifier).setRoomId(null);
+        if (next.isClientConnected) {
+          ref.read(roleModeProvider.notifier).switchToPlayer();
+        }
       }
+    },
+    onRestoreLocalCampaign: () async {
+      final baseData = ref.read(baseMapDataProvider).asData?.value;
+      if (baseData == null) return;
+      final campaignId = ref.read(activeCampaignIdProvider);
+      final repo = ref.read(mapRepositoryProvider);
+      final hydrated = await repo.hydrateFromBase(
+        baseData,
+        campaignId: campaignId,
+      );
+      undoRedo.replaceCommittedState(hydrated, clearStacks: true);
     },
     onPingReceived: (marker) {
       ref.read(pingMarkersProvider.notifier).addPing(marker);

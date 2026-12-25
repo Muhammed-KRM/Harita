@@ -315,6 +315,22 @@ final partyTokenProvider = Provider<PartyTokenModel>(
   (ref) => ref.watch(worldStateProvider.select((s) => s.partyToken)),
 );
 
+/// Ortak odaya Oyuncu (Client) olarak bağlıyken aktif `roomId` değeri.
+/// `null` ise işlemler aktif solo kampanyaya (`activeCampaignId`) yazılır.
+class ActiveClientRoomIdNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void setRoomId(String? roomId) {
+    state = roomId;
+  }
+}
+
+final activeClientRoomIdProvider =
+    NotifierProvider<ActiveClientRoomIdNotifier, String?>(
+  ActiveClientRoomIdNotifier.new,
+);
+
 /// Aktif kampanya/oda üzerinde çalışan `UndoRedoController`.
 final undoRedoControllerProvider = Provider<UndoRedoController>((ref) {
   final actorId = ref.read(actorIdProvider);
@@ -325,8 +341,13 @@ final undoRedoControllerProvider = Provider<UndoRedoController>((ref) {
     initialState: initial,
     actorId: actorId,
     onPersistOp: (op) async {
-      final campaignId = ref.read(activeCampaignIdProvider);
-      await repo.persistOp(op, campaignId: campaignId);
+      final roomId = ref.read(activeClientRoomIdProvider);
+      if (roomId != null && roomId.isNotEmpty) {
+        await repo.persistOp(op, roomId: roomId);
+      } else {
+        final campaignId = ref.read(activeCampaignIdProvider);
+        await repo.persistOp(op, campaignId: campaignId);
+      }
     },
     onStateChanged: (next) {
       ref.read(worldStateProvider.notifier).updateState(next);
