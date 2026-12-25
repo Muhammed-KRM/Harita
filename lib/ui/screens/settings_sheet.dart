@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:demirbogaz_app/core/constants/map_constants.dart';
 import 'package:demirbogaz_app/core/utils/coord_converter.dart';
@@ -10,12 +9,12 @@ import 'package:demirbogaz_app/domain/enums/op_types.dart';
 import 'package:demirbogaz_app/domain/models/map_op.dart';
 import 'package:demirbogaz_app/state/providers.dart';
 import 'package:demirbogaz_app/state/sync_providers.dart';
+import 'package:demirbogaz_app/ui/screens/backup_export_helper_web.dart'
+    if (dart.library.io) 'package:demirbogaz_app/ui/screens/backup_export_helper_io.dart';
 import 'package:demirbogaz_app/ui/widgets/gm_password_dialog.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 /// Tek sade Ayarlar alt paneli:
 /// - Düzenleme Kilidi (şifresiz basit anahtar)
@@ -266,16 +265,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
             LocalStorageService.campaignScope(campaignId),
             currentWorldState: world,
           );
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/demirbogaz_yedek_$campaignId.json');
-      await file.writeAsString(json, flush: true);
-
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          subject: 'Demirboğaz v2 Yedek ($campaignId)',
-        ),
-      );
+      await shareBackupJson(campaignId, json);
     } catch (e) {
       _showSnack('Dışa aktarma hatası: $e');
     }

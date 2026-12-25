@@ -1,12 +1,12 @@
-import 'dart:io';
-
 import 'package:demirbogaz_app/core/constants/map_constants.dart';
 import 'package:demirbogaz_app/domain/enums/map_enums.dart';
 import 'package:demirbogaz_app/state/providers.dart';
 import 'package:demirbogaz_app/state/sync_providers.dart';
 import 'package:demirbogaz_app/sync/lan/local_ip_selector.dart';
+import 'package:demirbogaz_app/sync/platform/platform_check.dart';
 import 'package:demirbogaz_app/ui/widgets/qr_scanner_stub.dart'
     if (dart.library.io) 'package:demirbogaz_app/ui/widgets/qr_scanner_android.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,7 +48,7 @@ class _SyncRoomModalState extends ConsumerState<SyncRoomModal>
   bool _busy = false;
   String? _statusMessage;
 
-  bool get _isAndroid => Platform.isAndroid;
+  bool get _isAndroid => !kIsWeb && isAndroidPlatform;
 
   @override
   void initState() {
@@ -259,9 +259,26 @@ class _SyncRoomModalState extends ConsumerState<SyncRoomModal>
                   style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
                 ),
               ),
+            if (kIsWeb) ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFFE082)),
+                ),
+                child: const Text(
+                  'Web tarayıcıda Host sunucusu desteklenmez. Oda kurmak için '
+                  'Android veya Windows sürümünü kullanın.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF795548)),
+                ),
+              ),
+            ],
             TextField(
               controller: _hostPortCtrl,
               keyboardType: TextInputType.number,
+              enabled: !kIsWeb,
               decoration: const InputDecoration(
                 labelText: 'Port',
                 border: OutlineInputBorder(),
@@ -270,7 +287,7 @@ class _SyncRoomModalState extends ConsumerState<SyncRoomModal>
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: _busy ? null : _startHosting,
+              onPressed: (_busy || kIsWeb) ? null : _startHosting,
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Yerel Wi-Fi / Hotspot Odası Başlat'),
             ),

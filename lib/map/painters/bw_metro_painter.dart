@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:demirbogaz_app/domain/models/metro_model.dart';
 import 'package:flutter/rendering.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 
 /// Harita piksel `(x, y)` noktasını güncel ekran `Offset` değerine çevirir.
 typedef PixelProjector = Offset Function(double x, double y);
@@ -20,12 +21,16 @@ class MetroLinesPainter extends CustomPainter {
   final List<MetroLineModel> lines;
   final bool isBw;
   final double zoom;
+  final LatLng cameraCenter;
+  final Size cameraSize;
   final PixelProjector project;
 
   const MetroLinesPainter({
     required this.lines,
     required this.isBw,
     required this.zoom,
+    required this.cameraCenter,
+    required this.cameraSize,
     required this.project,
   });
 
@@ -336,5 +341,7 @@ class MetroLinesPainter extends CustomPainter {
   bool shouldRepaint(covariant MetroLinesPainter oldDelegate) =>
       oldDelegate.isBw != isBw ||
       oldDelegate.zoom != zoom ||
+      oldDelegate.cameraCenter != cameraCenter ||
+      oldDelegate.cameraSize != cameraSize ||
       oldDelegate.lines != lines;
 }

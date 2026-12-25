@@ -1,4 +1,5 @@
-import 'dart:io';
+import 'package:demirbogaz_app/sync/lan/local_ip_selector_platform_web.dart'
+    if (dart.library.io) 'package:demirbogaz_app/sync/lan/local_ip_selector_platform_io.dart';
 
 /// Bir ağ arayüzünden aday gösterilen IPv4 bilgisi.
 class CandidateIp {
@@ -89,33 +90,8 @@ class LocalIpSelector {
   }
 
   /// Cihazdaki uygun tüm IPv4 adreslerini öncelik sırasıyla döndürür.
-  static Future<List<CandidateIp>> listCandidateIps() async {
-    try {
-      final interfaces = await NetworkInterface.list(
-        type: InternetAddressType.IPv4,
-        includeLoopback: false,
-      );
-      final candidates = <CandidateIp>[];
-      for (final iface in interfaces) {
-        for (final addr in iface.addresses) {
-          final score = scoreCandidate(iface.name, addr.address);
-          if (score != null) {
-            candidates.add(
-              CandidateIp(
-                interfaceName: iface.name,
-                address: addr.address,
-                priority: score,
-              ),
-            );
-          }
-        }
-      }
-      candidates.sort((a, b) => b.priority.compareTo(a.priority));
-      return candidates;
-    } catch (_) {
-      return const [];
-    }
-  }
+  static Future<List<CandidateIp>> listCandidateIps() =>
+      listCandidateIpsPlatform(scoreCandidate);
 
   /// Host QR koduna basılacak en uygun IPv4 adresini seçer.
   static Future<String?> pickBestHostIp() async {

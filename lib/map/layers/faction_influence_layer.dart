@@ -112,5 +112,6 @@ class _FactionHaloPainter extends CustomPainter {
       oldDelegate.isBw != isBw ||
       oldDelegate.camera.zoom != camera.zoom ||
       oldDelegate.camera.center != camera.center ||
+      oldDelegate.camera.nonRotatedSize != camera.nonRotatedSize ||
       oldDelegate.factions != factions;
 }

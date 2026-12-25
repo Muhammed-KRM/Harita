@@ -39,6 +39,8 @@ class MetroVectorLayer extends StatelessWidget {
                 lines: lines,
                 isBw: isBw,
                 zoom: zoom,
+                cameraCenter: camera.center,
+                cameraSize: camera.nonRotatedSize,
                 project: (x, y) =>
                     camera.latLngToScreenOffset(CoordConverter.pixelToLatLng(x, y)),
               ),

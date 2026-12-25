@@ -43,9 +43,12 @@ class FloatingMapControls extends StatelessWidget {
               isBw: isBw,
               onTap: onZoomIn,
             ),
-            Divider(
+            SizedBox(
+              width: 40,
               height: 1,
-              color: isBw ? Colors.black : const Color(0x18000000),
+              child: ColoredBox(
+                color: isBw ? Colors.black : const Color(0x18000000),
+              ),
             ),
             _IconControl(
               icon: Icons.remove_rounded,
@@ -143,7 +146,10 @@ class _ControlCard extends StatelessWidget {
             width: isBw ? 1.4 : 0.7,
           ),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        child: SizedBox(
+          width: 42,
+          child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        ),
       ),
     );
   }

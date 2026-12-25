@@ -146,6 +146,7 @@ class _DemirbogazMapViewState extends ConsumerState<DemirbogazMapView> {
         mapController: widget.mapController,
         options: MapOptions(
           crs: const CrsSimple(),
+          backgroundColor: isBw ? const Color(0xFFFFFFFF) : const Color(0xFFDFEDF5),
           initialCenter: CoordConverter.pixelToLatLng(
             MapConstants.mapWidth / 2,
             MapConstants.mapHeight / 2,
@@ -169,15 +170,18 @@ class _DemirbogazMapViewState extends ConsumerState<DemirbogazMapView> {
           },
         ),
         children: [
-          TileLayer(
-            key: ValueKey('tile_${isBw ? 'bw' : 'color'}'),
-            urlTemplate: tileTemplate,
-            tileDimension: MapConstants.tileSize,
-            minZoom: MapConstants.minZoomDouble,
-            maxNativeZoom: MapConstants.maxNativeZoom,
-            maxZoom: MapConstants.maxZoom,
-            tileProvider: isBw ? _bwTileProvider : _colorTileProvider,
-            evictErrorTileStrategy: EvictErrorTileStrategy.none,
+          _MapBoundsClipLayer(
+            child: TileLayer(
+              key: ValueKey('tile_${isBw ? 'bw' : 'color'}'),
+              urlTemplate: tileTemplate,
+              tileDimension: MapConstants.tileSize,
+              minZoom: double.negativeInfinity,
+              maxZoom: double.infinity,
+              minNativeZoom: MapConstants.minZoom,
+              maxNativeZoom: MapConstants.maxNativeZoom,
+              tileProvider: isBw ? _bwTileProvider : _colorTileProvider,
+              evictErrorTileStrategy: EvictErrorTileStrategy.none,
+            ),
           ),
           if (roleMode == RoleMode.gm && filter.showFactionHalos)
             FactionInfluenceLayer(
@@ -218,4 +222,42 @@ class _DemirbogazMapViewState extends ConsumerState<DemirbogazMapView> {
       ),
     );
   }
+}
+
+/// Aktif harita tuvalini (`0..9000 × 0..6000` px) kırpar; sanal karo tuvalinin
+/// sağ/altındaki `BORDER_REPLICATE` uzama şeritlerini gizler.
+class _MapBoundsClipLayer extends StatelessWidget {
+  final Widget child;
+
+  const _MapBoundsClipLayer({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final camera = MapCamera.of(context);
+    final topLeft =
+        camera.latLngToScreenOffset(CoordConverter.pixelToLatLng(0, 0));
+    final bottomRight = camera.latLngToScreenOffset(
+      CoordConverter.pixelToLatLng(
+        MapConstants.mapWidth,
+        MapConstants.mapHeight,
+      ),
+    );
+    return ClipRect(
+      clipper: _RectClipper(Rect.fromPoints(topLeft, bottomRight)),
+      child: child,
+    );
+  }
+}
+
+class _RectClipper extends CustomClipper<Rect> {
+  final Rect rect;
+
+  const _RectClipper(this.rect);
+
+  @override
+  Rect getClip(Size size) => rect;
+
+  @override
+  bool shouldReclip(covariant _RectClipper oldClipper) =>
+      oldClipper.rect != rect;
 }

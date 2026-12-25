@@ -116,5 +116,6 @@ class _Grid5x5Painter extends CustomPainter {
   bool shouldRepaint(covariant _Grid5x5Painter oldDelegate) =>
       oldDelegate.isBw != isBw ||
       oldDelegate.camera.zoom != camera.zoom ||
-      oldDelegate.camera.center != camera.center;
+      oldDelegate.camera.center != camera.center ||
+      oldDelegate.camera.nonRotatedSize != camera.nonRotatedSize;
 }

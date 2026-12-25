@@ -333,5 +333,6 @@ class _RulerAndPingPainter extends CustomPainter {
       oldDelegate.pings.isNotEmpty ||
       pings.isNotEmpty ||
       oldDelegate.camera.zoom != camera.zoom ||
-      oldDelegate.camera.center != camera.center;
+      oldDelegate.camera.center != camera.center ||
+      oldDelegate.camera.nonRotatedSize != camera.nonRotatedSize;
 }

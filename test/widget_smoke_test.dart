@@ -11,11 +11,15 @@ import 'package:demirbogaz_app/domain/models/app_settings.dart';
 import 'package:demirbogaz_app/domain/models/map_op.dart';
 import 'package:demirbogaz_app/domain/models/poi_model.dart';
 import 'package:demirbogaz_app/domain/models/world_state.dart';
+import 'package:demirbogaz_app/map/demirbogaz_map_view.dart';
+import 'package:demirbogaz_app/map/painters/bw_metro_painter.dart';
 import 'package:demirbogaz_app/state/providers.dart';
+import 'package:demirbogaz_app/ui/widgets/floating_map_controls.dart';
 import 'package:demirbogaz_app/ui/widgets/gm_password_dialog.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -268,5 +272,158 @@ void main() {
       container.read(worldStateProvider).poisById['custom_test_1']?.isDeleted,
       isFalse,
     );
+  });
+
+  test('6. MetroLinesPainter.shouldRepaint cameraCenter ve cameraSize değişimini yakalar',
+      () {
+    Offset noopProject(double x, double y) => Offset(x, y);
+    const centerA = LatLng(-0.3, 0.5);
+    const centerB = LatLng(-0.35, 0.55);
+    const sizeA = Size(1280, 800);
+    const sizeB = Size(800, 600);
+
+    final base = MetroLinesPainter(
+      lines: const [],
+      isBw: false,
+      zoom: 2.0,
+      cameraCenter: centerA,
+      cameraSize: sizeA,
+      project: noopProject,
+    );
+    final same = MetroLinesPainter(
+      lines: const [],
+      isBw: false,
+      zoom: 2.0,
+      cameraCenter: centerA,
+      cameraSize: sizeA,
+      project: noopProject,
+    );
+    final movedCenter = MetroLinesPainter(
+      lines: const [],
+      isBw: false,
+      zoom: 2.0,
+      cameraCenter: centerB,
+      cameraSize: sizeA,
+      project: noopProject,
+    );
+    final resized = MetroLinesPainter(
+      lines: const [],
+      isBw: false,
+      zoom: 2.0,
+      cameraCenter: centerA,
+      cameraSize: sizeB,
+      project: noopProject,
+    );
+
+    expect(base.shouldRepaint(same), isFalse);
+    expect(movedCenter.shouldRepaint(base), isTrue);
+    expect(resized.shouldRepaint(base), isTrue);
+  });
+
+  testWidgets(
+      '7. DemirbogazMapView maxZoom (6.5) seviyesinde TileLayer gizlenmez',
+      (tester) async {
+    final mapController = MapController();
+    addTearDown(mapController.dispose);
+
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          await (() async {
+            SharedPreferences.setMockInitialValues({});
+            return SharedPreferences.getInstance();
+          })(),
+        ),
+        actorIdProvider.overrideWithValue('test_actor'),
+        initialAppSettingsProvider.overrideWithValue(const AppSettings()),
+        initialWorldStateProvider.overrideWithValue(
+          WorldState.fromBasePois(const []),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 800,
+              height: 600,
+              child: DemirbogazMapView(
+                mapController: mapController,
+                activeTool: EditorTool.view,
+                onPoiTap: (_) {},
+                onMapTap: (_, _) {},
+                onMapLongPress: (_, _) {},
+                onPoiMoved: (_, _, _) {},
+                onPartyTokenMoved: (_, _) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    mapController.move(
+      CoordConverter.pixelToLatLng(4500, 3000),
+      MapConstants.maxZoom,
+    );
+    await tester.pump();
+
+    final tileLayer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(tileLayer.minZoom, double.negativeInfinity);
+    expect(tileLayer.maxZoom, double.infinity);
+    // TileLayer SizedBox.shrink() yerine gerçek alt ağaç (Stack/Positioned) döner.
+    expect(
+      find.descendant(
+        of: find.byType(TileLayer),
+        matching: find.byType(Stack),
+      ),
+      findsWidgets,
+    );
+  });
+
+  testWidgets(
+      '8. FloatingMapControls geniş ekranda (1280×800) kompakt genişlikte kalır',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Stack(
+            children: [
+              Positioned(
+                right: 12,
+                top: 100,
+                child: FloatingMapControls(
+                  isBw: false,
+                  isRulerActive: false,
+                  isRoomActive: false,
+                  connectedPeerCount: 0,
+                  onZoomIn: () {},
+                  onZoomOut: () {},
+                  onResetCity: () {},
+                  onToggleRuler: () {},
+                  onToggleTheme: () {},
+                  onOpenSync: () {},
+                  onOpenSettings: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final controlsSize = tester.getSize(find.byType(FloatingMapControls));
+    expect(controlsSize.width, lessThanOrEqualTo(60));
   });
 }

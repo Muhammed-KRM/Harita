@@ -1,5 +1,4 @@
-import 'dart:io';
-
+import 'package:demirbogaz_app/sync/platform/platform_check.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -12,7 +11,7 @@ class ForegroundServiceBridge {
   static const MethodChannel _channel =
       MethodChannel('com.demirbogaz.map/fg_service');
 
-  static bool get _isSupported => !kIsWeb && Platform.isAndroid;
+  static bool get _isSupported => !kIsWeb && isAndroidPlatform;
 
   static Future<void> start({
     String title = 'Demirboğaz Ortak Harita',
