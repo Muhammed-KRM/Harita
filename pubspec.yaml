@@ -1,0 +1,64 @@
+name: demirbogaz_app
+description: "Demirboğaz v2 — Çevrimdışı İnteraktif FRP Harita Uygulaması (Android + Windows)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  cupertino_icons: ^1.0.8
+
+  # Harita motoru & koordinat
+  flutter_map: any
+  latlong2: any
+
+  # Durum yönetimi & yerel tercihler
+  flutter_riverpod: any
+  shared_preferences: any
+
+  # Yerel LAN / Hotspot WebSocket sunucu + istemci & mDNS
+  shelf: any
+  shelf_web_socket: any
+  web_socket_channel: any
+  bonsoir: any
+
+  # QR eşleşme (Host gösterme / Android tarama)
+  qr_flutter: any
+  mobile_scanner: any
+
+  # Yedekleme dışa/içe aktarma ve yardımcılar
+  share_plus: any
+  file_picker: any
+  uuid: any
+  crypto: any
+  path_provider: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/data/
+    - assets/tiles/color/
+    - assets/tiles/bw/
+
+  fonts:
+    - family: DemirbogazSans
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
