@@ -20,7 +20,11 @@ Demirboğaz v2 masaüstü rol yapma oyunu (FRP) harita uygulaması, tamamen çev
 | **Faz 4A** | Sunucusuz `LAN/Hotspot WebSocket` sunucu/istemci (`shelf` + `shelf_web_socket` + `web_socket_channel`), `LocalIpSelector`, `bonsoir 7.1.6` mDNS (`_demirbogaz._tcp`), `ForegroundServiceBridge`, `SyncManager` ve loopback entegrasyon testleri | Tamamlandı | `bf0ba7b` |
 | **Faz 2B + 4B** | `CrsSimple` harita motoru, `BoundedAssetTileProvider`, S-B desenli metro katmanı (`M1–M5`), şekil kodlu POI rozetleri, 5×5 atlas ızgarası, `PartyToken`, mesafe cetveli, `Edit Lock`, `GmPasswordDialog`, `SyncRoomModal`, QR tarayıcı (Android koşullu import), `SettingsSheet`, kısayollar (`Ctrl+Z/Y`, `Esc`) ve widget testleri | Tamamlandı | `6b86f26` |
 | **Faz 5 (Fix)** | Windows diskler arası (`C:` Pub Cache ↔ `D:` proje) Kotlin `2.4.20` artımlı önbellek çökmesine karşı `android/gradle.properties` içine `kotlin.incremental=false` eklendi | Tamamlandı | `38f750a` |
-| **Faz 5 (Doğrulama)** | `flutter analyze` (0 sorun), `flutter test` (**31/31 geçti**), split release APK derlemesi, ZIP/WebP (`ZIP_STORED`) ve birleştirilmiş `AndroidManifest` izin denetimi, yasaklı kelime/paket taraması, bu devir teslim raporu | Tamamlandı | Bu raporun commit'i |
+| **Faz 5 (Doğrulama)** | `flutter analyze` (0 sorun), `flutter test` (**31/31 geçti**), ilk split release APK derlemesi, ZIP/WebP (`ZIP_STORED`) ve birleştirilmiş `AndroidManifest` izin denetimi, yasaklı kelime/paket taraması, ilk devir teslim raporu | Tamamlandı | `b7d21a2` |
+| **Derin Denetim (Sync)** | Host kampanya kalıcılığı ve Client oda izolasyonu (`leaveSession` sonrası geri yükleme), Host/Client senkronize `Undo/Redo` (`performUndo`/`performRedo`), reconnect sırasında çift `OP_COMMIT` tekrarının kaldırılması | Tamamlandı | `d03d29d` |
+| **Derin Denetim (Dispose)** | Riverpod `3.5.0` `Provider<SyncManager>` dispose sırasında `Ref` kullanım hatasını önleyen `disposed || !ref.mounted` korumaları ve `leaveSession(notify: false)` | Tamamlandı | `3d6bad8` |
+| **Derin Denetim (UI)** | `Bu cihazda GM oturumunu hatırla` anahtarının yalnızca `if (isGm)` içinde gösterilmesi (`Zombi` şifre atlama açığının kapatılması), `triggerUndo()`/`triggerRedo()` fonksiyonlarının `syncManagerProvider` ile bağlanması ve widget regresyon testleri | Tamamlandı | `f730599` |
+| **Faz 5 (Yeniden Doğrulama)** | `flutter analyze` (0 sorun), `flutter test` (**32/32 geçti**), taze split release APK derlemesi, ZIP/Manifest yeniden doğrulama ve güncellenmiş devir teslim raporu | Tamamlandı | Bu raporun commit'i |
 
 ---
 
@@ -98,11 +102,11 @@ Demirboğaz v2 masaüstü rol yapma oyunu (FRP) harita uygulaması, tamamen çev
 |---|---|---|---|---|
 | **Ana Sürüm APK (`arm64-v8a`)** | `D:\frp\haritalar\mega_v2\Demirbogaz_Harita_v1.0_arm64.apk` | `42,438,544` | `40.47 MiB` / `42.44 MB` | Doğrulandı & kopyalandı |
 | Kaynak APK (`arm64-v8a`) | `D:\frp\demirbogaz_app\build\app\outputs\flutter-apk\app-arm64-v8a-release.apk` | `42,438,544` | `40.47 MiB` / `42.44 MB` | SHA-256 eşleşti |
-| Eski/32-bit APK (`armeabi-v7a`) | `D:\frp\demirbogaz_app\build\app\outputs\flutter-apk\app-armeabi-v7a-release.apk` | `38,586,882` | `36.80 MiB` / `38.59 MB` | Derlendi |
+| Eski/32-bit APK (`armeabi-v7a`) | `D:\frp\demirbogaz_app\build\app\outputs\flutter-apk\app-armeabi-v7a-release.apk` | `38,603,266` | `36.81 MiB` / `38.60 MB` | Derlendi |
 | Emülatör/x86_64 APK | `D:\frp\demirbogaz_app\build\app\outputs\flutter-apk\app-x86_64-release.apk` | `44,797,835` | `42.72 MiB` / `44.80 MB` | Derlendi |
 
-**`Demirbogaz_Harita_v1.0_arm64.apk` SHA-256:**  
-`558868651925d50b4e2029285c0513dd91b4afd790888f87039afab750b19e0e`
+**`Demirbogaz_Harita_v1.0_arm64.apk` SHA-256 (derin denetim düzeltmeleri sonrası taze sürüm):**  
+`d4b0f3e68c020d9ab75d8316228152b9ed2c6d5b792b7e06320a02fdb9e36b3a`
 
 > **Not:** Sürüm APK şu anda Flutter varsayılan debug anahtarıyla imzalanmıştır (sideload kurulum için hazırdır; Google Play yayını düşünülürse özel `keystore` eklenmelidir).
 
@@ -168,14 +172,14 @@ Uygulama dışı yüksek çözünürlüklü baskı dosyalarına hiç dokunulmam�
 
 ## 4. Test ve Kalite Sonuçları
 
-- **`flutter analyze`:** **`No issues found!`** (`0` hata, `0` uyarı, `3.1 s`).
-- **`flutter test --reporter expanded`:** **`31/31 All tests passed!`** (`6 s`, `TEST_EXIT=0`):
+- **`flutter analyze`:** **`No issues found!`** (`0` hata, `0` uyarı, `2.8 s`).
+- **`flutter test --reporter expanded`:** **`32/32 All tests passed!`** (`4 s`, `TEST_EXIT=0`):
   - `test/gm_auth_test.dart` (4 test): varsayılan kilit/oyuncu modu, `rememberGmSession`, büyük/küçük harf duyarlı `Zombi` SHA-256 doğrulama, özel şifre tuzlama.
   - `test/lod_filter_engine_test.dart`: Türkçe harf katlama (`normalizeTr`), LOD görünürlük eşikleri, `%15` viewport tamponu, `overrideLOD` ve sayaçlar.
   - `test/op_log_engine_test.dart`: gerçek `assets/data/demirbogaz_v2_db.json` şema ve adet doğrulaması, 7 işlem tipi (`gm_*` korunumu dahil), `batchReveal` tersine çevirme, `inverseOf` append-only `Undo`, aktör güvenli `Undo`, `OP_REJECT` geri alma, max `200` adım sınırı, bozuk son satır atlama ve atomik `compactOps()`.
   - `test/privacy_firewall_test.dart`: `gmOnly` engelleme ve tüm `gm_*` alanlarını temizleme.
-  - `test/sync_protocol_test.dart` (2 grup test): `LocalIpSelector` Hotspot önceliklendirme/VPN-hücresel dışlama + gerçek loopback WebSocket entegrasyon testi (`HELLO`, `WELCOME_FULL_SYNC`, `OP_PROPOSE/COMMIT`, `OP_REJECT` geri alma, `gm_*` koruma, `gmOnly` engelleme, `UPSERT_POI`, `BATCH_UPSERT_POI`, `HIDE_POI`, `OP_UNDO_SYNC`, `PING_MARKER`).
-  - `test/widget_smoke_test.dart` (5 test): Oyuncu + kilitli açılış, `CrsSimple` köşe hizalama (`z=0, 3, 5`), `GmPasswordDialog` (`Zombi` ile açılış), düşük zoom'da (`z=1.0`) `Eczane` filtresi `overrideLOD`, `Edit Lock` banner ve `Undo/Redo`.
+  - `test/sync_protocol_test.dart` (3 grup test): `LocalIpSelector` Hotspot önceliklendirme/VPN-hücresel dışlama + gerçek loopback WebSocket entegrasyon testi + **denetim regresyon testi** (Host kampanya kalıcılığı ve `Undo/Redo` yayını, Client `Undo/Redo` + `OP_REJECT` geri alma, oda izolasyonu + `leaveSession` yerel kampanya geri yükleme, reconnect'te `0` çift `OP_COMMIT`).
+  - `test/widget_smoke_test.dart` (5 test): Oyuncu + kilitli açılış, `CrsSimple` köşe hizalama (`z=0, 3, 5`), `GmPasswordDialog` (`Zombi` ile açılış **ve `Bu cihazda GM oturumunu hatırla` anahtarının Oyuncu modunda gizli olduğu regresyon testi**), düşük zoom'da (`z=1.0`) `Eczane` filtresi `overrideLOD`, `Edit Lock` banner ve `Undo/Redo`.
 - **Yasaklı Kelime Taraması:**
   - Taranan yollar: `lib/`, `test/`, `tools/`, `assets/data/`, `docs/`, `README.md` (`73` metin dosyası).
   - Gerçek içerik ihlali: **`0`**.
@@ -202,7 +206,11 @@ Uygulama dışı yüksek çözünürlüklü baskı dosyalarına hiç dokunulmam�
 | `bf0ba7b` | 2026-12-25 | `feat(faz-4a): serverless LAN/Hotspot WebSocket host/client, mDNS, PrivacyFirewall & sync tests` | `10` dosya, `+2315` |
 | `6b86f26` | 2026-12-25 | `feat(faz-2b-4b): CrsSimple map engine, B&W painters, edit lock, Zombi GM UI & SyncRoomModal` | `29` dosya, `+5991 / -150` |
 | `38f750a` | 2026-12-25 | `fix(android): disable kotlin incremental cache for cross-drive Windows builds` | `1` dosya, `+2` |
-| *(son)* | 2026-12-25 | `docs(faz-5): add comprehensive handoff report DEVIR_TESLIM_RAPORU.md` | Bu rapor |
+| `b7d21a2` | 2026-12-25 | `docs(faz-5): add comprehensive handoff report DEVIR_TESLIM_RAPORU.md` | `1` dosya, `+269` |
+| `d03d29d` | 2026-12-25 | `fix(sync-audit): host/client Undo-Redo sync, campaign/room isolation & clean snapshot reconnect` | `6` dosya, `+447 / -39` |
+| `3d6bad8` | 2026-12-25 | `fix(sync-audit): guard SyncManager disposal callbacks against disposed Riverpod Ref` | `2` dosya, `+19 / -6` |
+| `f730599` | 2026-12-25 | `fix(ui-audit): guard rememberGmSession behind GM mode & wire synced Undo/Redo` | `3` dosya, `+22 / -20` |
+| *(son)* | 2026-12-25 | `docs(audit): update DEVIR_TESLIM_RAPORU.md after deep audit fixes & APK rebuild` | Bu rapor |
 
 ---
 
