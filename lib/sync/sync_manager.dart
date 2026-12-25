@@ -416,7 +416,7 @@ class SyncManager {
     await _host?.kickPeer(peerId);
   }
 
-  Future<void> leaveSession() async {
+  Future<void> leaveSession({bool notify = true}) async {
     final wasClientConnected = _session.isClientConnected;
     await _clientSub?.cancel();
     _clientSub = null;
@@ -430,9 +430,12 @@ class SyncManager {
     if (host != null) {
       await host.stop();
     }
-    _updateSession(const RoomSessionState());
-    if (wasClientConnected && onRestoreLocalCampaign != null) {
-      await onRestoreLocalCampaign!();
+    _session = const RoomSessionState();
+    if (notify) {
+      onSessionChanged?.call(_session);
+      if (wasClientConnected && onRestoreLocalCampaign != null) {
+        await onRestoreLocalCampaign!();
+      }
     }
   }
 
@@ -442,7 +445,7 @@ class SyncManager {
   }
 
   Future<void> dispose() async {
-    await leaveSession();
+    await leaveSession(notify: false);
     await mdnsService.dispose();
   }
 }

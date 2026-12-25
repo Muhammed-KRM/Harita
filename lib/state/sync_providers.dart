@@ -117,6 +117,8 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
       ref.read(appSettingsProvider.select((s) => s.deviceDisplayName));
   final mdns = ref.read(mdnsDiscoveryServiceProvider);
 
+  var disposed = false;
+
   final manager = SyncManager(
     undoRedo: undoRedo,
     storageService: storage,
@@ -124,6 +126,7 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
     displayName: displayName,
     mdnsService: mdns,
     onSessionChanged: (next) {
+      if (disposed || !ref.mounted) return;
       ref.read(roomSessionProvider.notifier).update(next);
       // Client oturumunda kalıcılığı `room_<roomId>` dosyasına yönlendir.
       if (next.isClientConnected && next.roomId != null) {
@@ -138,6 +141,7 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
       }
     },
     onRestoreLocalCampaign: () async {
+      if (disposed || !ref.mounted) return;
       final baseData = ref.read(baseMapDataProvider).asData?.value;
       if (baseData == null) return;
       final campaignId = ref.read(activeCampaignIdProvider);
@@ -146,16 +150,22 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
         baseData,
         campaignId: campaignId,
       );
+      if (disposed || !ref.mounted) return;
       undoRedo.replaceCommittedState(hydrated, clearStacks: true);
     },
     onPingReceived: (marker) {
+      if (disposed || !ref.mounted) return;
       ref.read(pingMarkersProvider.notifier).addPing(marker);
     },
     onOpRejected: (reason, message) {
+      if (disposed || !ref.mounted) return;
       ref.read(lastSyncErrorProvider.notifier).setError(reason, message);
     },
   );
 
-  ref.onDispose(() => unawaited(manager.dispose()));
+  ref.onDispose(() {
+    disposed = true;
+    unawaited(manager.dispose());
+  });
   return manager;
 });
