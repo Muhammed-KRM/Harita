@@ -12,6 +12,7 @@ import 'package:demirbogaz_app/state/sync_providers.dart';
 import 'package:demirbogaz_app/ui/screens/backup_export_helper_web.dart'
     if (dart.library.io) 'package:demirbogaz_app/ui/screens/backup_export_helper_io.dart';
 import 'package:demirbogaz_app/ui/widgets/gm_password_dialog.dart';
+import 'package:demirbogaz_app/ui/widgets/pdf_export_modal.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -546,6 +547,19 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
             ],
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF7F1D1D),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              PdfExportModal.show(context);
+            },
+            icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+            label: const Text('Haritayı PDF Olarak Çıkar (Tam / 5×5)'),
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(

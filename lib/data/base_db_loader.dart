@@ -60,6 +60,10 @@ class BaseDbLoader {
           labelPref: map['pref'] as String?,
           influenceRadius: (map['influence_r'] as num?)?.toDouble(),
           gmStatus: map['gm_status'] as String?,
+          playerNote: map['player_note'] as String?,
+          gmNote: map['gm_note'] as String?,
+          threat: map['threat'] as String?,
+          lootHint: map['loot'] as String?,
           colorRgb: (map['color'] as List?)
               ?.map((e) => (e as num).toInt())
               .toList(),
@@ -86,6 +90,10 @@ class BaseDbLoader {
           y: y,
           cell: (map['cell'] as String?) ?? CoordConverter.pixelToCell(x, y),
           visibility: VisibilityScope.player,
+          playerNote: map['player_note'] as String?,
+          gmNote: map['gm_note'] as String?,
+          threat: map['threat'] as String?,
+          lootHint: map['loot'] as String?,
         ),
       );
     }

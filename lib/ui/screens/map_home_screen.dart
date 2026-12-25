@@ -18,6 +18,7 @@ import 'package:demirbogaz_app/ui/screens/settings_sheet.dart';
 import 'package:demirbogaz_app/ui/widgets/category_filter_chips.dart';
 import 'package:demirbogaz_app/ui/widgets/edit_mode_banner.dart';
 import 'package:demirbogaz_app/ui/widgets/floating_map_controls.dart';
+import 'package:demirbogaz_app/ui/widgets/pdf_export_modal.dart';
 import 'package:demirbogaz_app/ui/widgets/poi_detail_sheet.dart';
 import 'package:demirbogaz_app/ui/widgets/sync_room_modal.dart';
 import 'package:demirbogaz_app/ui/widgets/top_search_bar.dart';
@@ -558,6 +559,7 @@ class MapHomeScreenState extends ConsumerState<MapHomeScreen>
                   onToggleTheme: () =>
                       ref.read(appSettingsProvider.notifier).toggleTheme(),
                   onOpenSync: () => SyncRoomModal.show(context),
+                  onOpenPdfExport: () => PdfExportModal.show(context),
                   onOpenSettings: () => SettingsSheet.show(
                     context,
                     currentCenterCell: _currentCenterCell(),

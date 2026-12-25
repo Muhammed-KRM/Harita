@@ -49,9 +49,9 @@ void main() {
       expect(db.width, 9000);
       expect(db.height, 6000);
       expect(db.pois.where((p) => p.tier == PoiTier.faction).length, 10);
-      expect(db.pois.where((p) => p.tier == PoiTier.major).length, 40);
+      expect(db.pois.where((p) => p.tier == PoiTier.major).length, 42);
       expect(db.pois.where((p) => p.tier == PoiTier.remote).length, 7);
-      expect(db.pois.where((p) => p.tier == PoiTier.micro).length, 363);
+      expect(db.pois.where((p) => p.tier == PoiTier.micro).length, 364);
       expect(db.metroLines.length, 5);
       expect(db.metroLines.map((l) => l.id).toSet(),
           {'M1', 'M2', 'M3', 'M4', 'M5'});

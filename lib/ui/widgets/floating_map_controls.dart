@@ -12,6 +12,7 @@ class FloatingMapControls extends StatelessWidget {
   final VoidCallback onToggleRuler;
   final VoidCallback onToggleTheme;
   final VoidCallback onOpenSync;
+  final VoidCallback onOpenPdfExport;
   final VoidCallback onOpenSettings;
 
   const FloatingMapControls({
@@ -26,6 +27,7 @@ class FloatingMapControls extends StatelessWidget {
     required this.onToggleRuler,
     required this.onToggleTheme,
     required this.onOpenSync,
+    required this.onOpenPdfExport,
     required this.onOpenSettings,
   });
 
@@ -110,6 +112,15 @@ class FloatingMapControls extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+        const SizedBox(height: 8),
+        _IconControl(
+          key: const ValueKey('btn_open_pdf_export'),
+          icon: Icons.picture_as_pdf_rounded,
+          tooltip: 'PDF Çıktı / Yazdır',
+          isBw: isBw,
+          standalone: true,
+          onTap: onOpenPdfExport,
         ),
         const SizedBox(height: 8),
         _IconControl(

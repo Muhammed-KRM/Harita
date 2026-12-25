@@ -36,6 +36,9 @@ dependencies:
   uuid: any
   crypto: any
   path_provider: any
+  pdf: ^3.14.0
+  image: ^4.14.0
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

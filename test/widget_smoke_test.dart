@@ -413,6 +413,7 @@ void main() {
                   onToggleRuler: () {},
                   onToggleTheme: () {},
                   onOpenSync: () {},
+                  onOpenPdfExport: () {},
                   onOpenSettings: () {},
                 ),
               ),

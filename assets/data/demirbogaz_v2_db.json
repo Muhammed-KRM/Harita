@@ -22,7 +22,8 @@
       "pref": "right",
       "cell": "B2",
       "influence_r": 986,
-      "gm_status": "Kuzey ticaret merkezi; güçlü pazar kontrolü"
+      "gm_status": "Lider: Selim Koray (Sv 11). Arşiv: Yüksek Harita/Tarih, Orta Müh./Tıp, Yok Okült.",
+      "player_note": "Lonca Meritokrasisi (Köken). En kalabalık sivil topluluk; yemek katı yemekhanesi, çatı seraları, geniş zanaat atölyesi ve meslek kütüphanesi (serum labı yok)."
     },
     {
       "number": 2,
@@ -38,7 +39,8 @@
       "pref": "left",
       "cell": "C1",
       "influence_r": 943,
-      "gm_status": "Araştırma & eğitim üssü; kontrollü giriş"
+      "gm_status": "Lider: Doç. Leyla Arslan (Sv 10). Arşiv: Yüksek Müh./Tek., Orta-Yüksek Bilim, Düşük Tıp.",
+      "player_note": "Lonca Meritokrasisi (Fakülte). Gelişmiş kimya/biyoloji laboratuvarları, elektronik/dron atölyesi ve yerel intranet sunucuları; taze erzak kısıtlı."
     },
     {
       "number": 3,
@@ -54,7 +56,8 @@
       "pref": "right",
       "cell": "B4",
       "influence_r": 1029,
-      "gm_status": "Yüksek kule savunması; disiplinli devriye"
+      "gm_status": "Lider: Tarık Vural (Sv 13–14, Lanet Sv 5). İleri ters-serum ve ağır sanayide dışa bağımlı.",
+      "player_note": "Otoriter (İlkeli / Koruyucu). Varsayılan başlangıç çetesi; travma reviri, silah bakım atölyesi, küçük saha ayrıştırma odası ve kayıtlı okült danışman bürosu."
     },
     {
       "number": 4,
@@ -70,7 +73,8 @@
       "pref": "left",
       "cell": "D5",
       "influence_r": 1007,
-      "gm_status": "Ağır sanayi & yakıt; sert sınır güvenliği"
+      "gm_status": "Lider: Mahir 'Örs' Alkan (Sv 14). Arşiv: Yüksek Ağır Sanayi, Düşük Tıp/Bilim, Yok Okült.",
+      "player_note": "Otoriter (Pragmatik Sanayi). Kesintisiz jeneratör, yakıt, dökümhane, ağır silah ve fişek dolum atölyesi tekeli; okültistlere yasak bölge."
     },
     {
       "number": 5,
@@ -86,7 +90,8 @@
       "pref": "left",
       "cell": "D2",
       "influence_r": 986,
-      "gm_status": "Liman/tekne kontrolü; boğaz geçiş vergisi"
+      "gm_status": "Lider: Kaptan Rıza Karasu (Sv 12). Çevresi Kırmızı batık liman ve Köpekbalığı Zombi riski.",
+      "player_note": "Otoriter (Ticari / Gri). Konteyner surlu kuru havuz çekirdeği, gemi motoru/kaynak ve dalgıç tüpü dolum atölyesi, eski gümrük manifestoları."
     },
     {
       "number": 6,
@@ -102,7 +107,8 @@
       "pref": "left",
       "cell": "D5",
       "influence_r": 1029,
-      "gm_status": "Çevre yolu baskın üssü; yüksek risk"
+      "gm_status": "Lider: Alpay 'Kasap' Doğan (Sv 13). Akademik arşiv ve bilimsel lab yok; zorla aktarım riski.",
+      "player_note": "Otoriter (Baskıcı Tiran). Yağma konvoyları, esir hücreleri ve orta avluda canlı mutant arenası / kaba özüt kesimhanesi."
     },
     {
       "number": 7,
@@ -118,7 +124,8 @@
       "pref": "left",
       "cell": "C2",
       "influence_r": 921,
-      "gm_status": "İlaç & laboratuvar üretimi; kapalı bölge"
+      "gm_status": "Lider: Prof. Dr. Cihan Ergin (Sv 12–13). Yüksek Tıp/Bilim, Ters-Serum arşivi; alt kat gizli deneyleri.",
+      "player_note": "Demokratik (Konsey Onaylı Başkan). Endüstriyel -80°C soğuk depolar, şehirdeki en ileri serum laboratuvarları ve tam teşekküllü cerrahi hastane."
     },
     {
       "number": 8,
@@ -134,7 +141,8 @@
       "pref": "left",
       "cell": "C5",
       "influence_r": 986,
-      "gm_status": "Tarım/hal kontrolü; gıda takas merkezi"
+      "gm_status": "Lider: Meryem Akın (Sv 9, muhafız başı Sv 11). Şehrin en düzenli taze erzak üretimi.",
+      "player_note": "Demokratik (Hakem Başkanlı Konsey). Dev cam seralar, soğuk hava halleri, biyolojik su arıtma ve bitkisel eczacılık atölyesi."
     },
     {
       "number": 9,
@@ -150,7 +158,8 @@
       "pref": "right",
       "cell": "D1",
       "influence_r": 1007,
-      "gm_status": "Kervan & transit merkezi; görece tarafsız"
+      "gm_status": "Lider: Mirza Bektaş (Sv 12). Köprübaşı Takas Pazarı'nın dış güvenliğini sağlar.",
+      "player_note": "Demokratik (Tam Yetkili Seçilmiş Bşk.). Zırhlı konvoy garajı, güçlü otomotiv/zırhlama atölyesi ve şehirlerarası yol/göç haritaları."
     },
     {
       "number": 10,
@@ -166,7 +175,8 @@
       "pref": "left",
       "cell": "C3",
       "influence_r": 921,
-      "gm_status": "Eski banka & kasa arşivi; ağır kilit"
+      "gm_status": "Lider: İlyas 'Kül' (Sv 13). Şehirdeki en yüksek Okült/Büyü ve kadim tarih arşivi; 3–4. evre söküm/aktarım.",
+      "player_note": "Demokratik (Üstat Hakemli Meclis). Çelik kasa dairelerinde okült el yazmaları, taş ritüel ve Konsantre Lanet damıtma mahzenleri."
     }
   ],
   "major_pois": [
@@ -529,6 +539,30 @@
       "x": 5775,
       "y": 4543,
       "cell": "D4"
+    },
+    {
+      "id": "pub_sifir_noktasi",
+      "name": "Sıfır Noktası (Mühürlü Karantina)",
+      "category": "public",
+      "icon": "shield",
+      "x": 4380,
+      "y": 2560,
+      "cell": "C3",
+      "player_note": "Mühürlü Siyah Karantina Çekirdeği; giriş kesinlikle yasak, ağır yıkım alanı.",
+      "gm_note": "Büyük Sarsıntı kırılma odağı; Devasa Tank, nadir Kimerik Felaket ve eski saha kayıtları.",
+      "threat": "Ölümcül (Siyah)"
+    },
+    {
+      "id": "com_koprubasi_pazar",
+      "name": "Köprübaşı Takas Pazarı",
+      "category": "commercial",
+      "icon": "bag",
+      "x": 4520,
+      "y": 3890,
+      "cell": "D3",
+      "player_note": "Silah bırakma yasalı tarafsız büyük ara sokak pazarı; dış güvenliğini Uzak Yol Kervanı sağlar.",
+      "gm_note": "10 çetenin ticaret, karaborsa ve diplomasi kesişim noktası.",
+      "threat": "Düşük (Sarı)"
     }
   ],
   "remote_sites": [
@@ -6634,6 +6668,21 @@
       "threat": "Düşük",
       "note": "Sakin sığınak",
       "on_building": false
+    },
+    {
+      "id": "m_D2_frekans14",
+      "cell": "D2",
+      "tile_num": 99,
+      "x": 1840,
+      "y": 3620,
+      "zone": 3,
+      "category": "health",
+      "short_type": "Ek Bina",
+      "name": "Frekans 14: Biyomedikal Ek Bina",
+      "loot": "Bilim/Biyokimya arşiv diski + Büyük Sarsıntı sismograf kaydı",
+      "threat": "Orta (Sv 3 Çekirge + Rakip Tim)",
+      "note": "İlk Oturum Macerası: Sessiz Kampüs – Batık Liman sınırındaki yarı su basmış sunucu binası.",
+      "on_building": true
     }
   ],
   "geo_labels": [
