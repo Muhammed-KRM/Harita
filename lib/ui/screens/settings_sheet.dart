@@ -422,16 +422,17 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
             value: isGm,
             onChanged: clientGmLocked ? null : _toggleGmMode,
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Bu cihazda GM oturumunu hatırla'),
-            subtitle: const Text(
-              'Kapalıysa uygulama her açılışta Oyuncu Modu’nda başlar.',
+          if (isGm) ...[
+            SwitchListTile(
+              key: const ValueKey('switch_remember_gm'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bu cihazda GM oturumunu hatırla'),
+              subtitle: const Text(
+                'Kapalıysa uygulama her açılışta Oyuncu Modu’nda başlar.',
+              ),
+              value: settings.rememberGmSession,
+              onChanged: (v) => settingsNotifier.setRememberGmSession(v),
             ),
-            value: settings.rememberGmSession,
-            onChanged: (v) => settingsNotifier.setRememberGmSession(v),
-          ),
-          if (isGm)
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -451,6 +452,7 @@ class _SettingsSheetState extends ConsumerState<SettingsSheet> {
                   ),
               ],
             ),
+          ],
 
           const Divider(height: 24),
 

@@ -150,6 +150,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('btn_open_settings')));
     await tester.pumpAndSettle();
 
+    // Oyuncu modundayken 'Bu cihazda GM oturumunu hatırla' GİZLİ olmalıdır.
+    expect(find.text('Bu cihazda GM oturumunu hatırla'), findsNothing);
+    expect(find.byKey(const ValueKey('switch_remember_gm')), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey('switch_gm_mode')));
     await tester.pumpAndSettle();
 
@@ -165,6 +169,7 @@ void main() {
 
     expect(find.text('Hatalı şifre! Lütfen tekrar deneyin.'), findsOneWidget);
     expect(container.read(roleModeProvider), RoleMode.player);
+    expect(find.byKey(const ValueKey('switch_remember_gm')), findsNothing);
 
     // Doğru şifre: Zombi
     await tester.enterText(
@@ -176,6 +181,10 @@ void main() {
 
     expect(find.byType(GmPasswordDialog), findsNothing);
     expect(container.read(roleModeProvider), RoleMode.gm);
+
+    // GM moduna geçildikten sonra 'Bu cihazda GM oturumunu hatırla' GÖRÜNÜR olmalıdır.
+    expect(find.text('Bu cihazda GM oturumunu hatırla'), findsOneWidget);
+    expect(find.byKey(const ValueKey('switch_remember_gm')), findsOneWidget);
   });
 
   testWidgets('4. Eczane filtresi düşük zoomda (z=1.0) mikro eczaneyi gösterir',

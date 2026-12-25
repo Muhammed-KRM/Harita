@@ -46,18 +46,10 @@ class MapHomeScreenState extends ConsumerState<MapHomeScreen>
 
   /// Klavye kısayolundan çağrılır (`Ctrl+Z`).
   Future<void> triggerUndo() async {
-    final undoRedo = ref.read(undoRedoControllerProvider);
-    final result = await undoRedo.undo();
+    final result = await ref.read(syncManagerProvider).performUndo();
     if (!mounted) return;
     switch (result.outcome) {
       case UndoOutcome.success:
-        if (result.inverseOp != null) {
-          final originalOpId = result.inverseOp!.inverseOf ?? '';
-          ref.read(syncManagerProvider).broadcastUndo(
-                originalOpId,
-                result.inverseOp!,
-              );
-        }
         _showSnack('Son işlem geri alındı.');
       case UndoOutcome.conflictOtherActor:
         _showSnack(
@@ -70,8 +62,7 @@ class MapHomeScreenState extends ConsumerState<MapHomeScreen>
 
   /// Klavye kısayolundan çağrılır (`Ctrl+Y` / `Ctrl+Shift+Z`).
   Future<void> triggerRedo() async {
-    final undoRedo = ref.read(undoRedoControllerProvider);
-    final reapplied = await undoRedo.redo();
+    final reapplied = await ref.read(syncManagerProvider).performRedo();
     if (!mounted || reapplied == null) return;
     _showSnack('İşlem yeniden uygulandı.');
   }
